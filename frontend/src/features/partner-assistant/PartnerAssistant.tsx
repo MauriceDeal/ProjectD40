@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bot, FileText, MessageCircle, Send, Sparkles, UserRound, X } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { Bot, FileText, FlaskConical, Send, Sparkles, UserRound, X } from 'lucide-react'
 import { askDealCollega } from '../../services/assistantService'
 import type { AssistantReply } from '../../services/mockAssistantService'
 import type { Partner360Profile } from '../../types/partner'
+import { StatusPill } from '../../components/ui/Badge'
 
 interface ChatMessage extends AssistantReply {
   id: string
@@ -24,6 +25,27 @@ interface PartnerAssistantProps {
   onClose: () => void
 }
 
+/** Zet platte mocktekst om in alinea's en opsommingen, zonder HTML te interpreteren. */
+function StructuredText({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let list: string[] = []
+  const flush = () => {
+    if (list.length) blocks.push(<ul key={`list-${blocks.length}`}>{list.map((item, index) => <li key={index}>{item}</li>)}</ul>)
+    list = []
+  }
+  text.split('\n').forEach((rawLine) => {
+    const line = rawLine.trim()
+    if (!line) { flush(); return }
+    const bullet = line.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/)
+    if (bullet) { list.push(bullet[1]); return }
+    flush()
+    if (/^[^.!?]{2,60}:$/.test(line)) blocks.push(<h5 key={`h-${blocks.length}`}>{line.slice(0, -1)}</h5>)
+    else blocks.push(<p key={`p-${blocks.length}`}>{line}</p>)
+  })
+  flush()
+  return <>{blocks}</>
+}
+
 export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantProps) {
   const knowledge = {
     openActions: partner.openActions.filter((action) => action.status !== 'Afgerond'),
@@ -35,7 +57,7 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
   const [isThinking, setIsThinking] = useState(false)
   const requestId = useRef(0)
   const feedEnd = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus()
@@ -53,6 +75,13 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
+
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    input.style.height = 'auto'
+    input.style.height = `${Math.min(input.scrollHeight, 140)}px`
+  }, [question])
 
   async function sendQuestion(questionText = question) {
     const text = questionText.trim()
@@ -80,34 +109,47 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
         }])
       }
     } finally {
-      if (requestId.current === currentRequestId) setIsThinking(false)
+      if (requestId.current === currentRequestId) {
+        setIsThinking(false)
+        window.requestAnimationFrame(() => inputRef.current?.focus())
+      }
     }
   }
 
-  function chooseSuggestion(suggestion: string) {
-    void sendQuestion(suggestion)
+  function handleComposerKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      void sendQuestion()
+    }
   }
 
   return <aside className="assistant-drawer" hidden={!isOpen} role="dialog" aria-modal="false" aria-labelledby="assistant-title">
     <header className="assistant-header">
-      <div className="assistant-brand"><span className="assistant-brand-icon"><Sparkles size={17} /></span><div><h2 id="assistant-title">Deal Collega</h2><p>AI-sparringspartner <span className="assistant-demo-dot" /> Mockdata</p></div></div>
+      <div className="assistant-brand"><span className="assistant-brand-icon"><Sparkles size={17} aria-hidden /></span><div><h2 id="assistant-title">Deal Collega</h2><p><span className="badge badge-warning"><FlaskConical size={12} aria-hidden />Mockassistent</span><span>later Microsoft Copilot</span></p></div></div>
       <button className="assistant-close" type="button" aria-label="Deal Collega sluiten" onClick={onClose}><X size={18} /></button>
     </header>
-    <div className="assistant-context"><span>PARTNER 360-CONTEXT</span><strong>{partner.name}</strong><small>{partner.category} · {partner.status}</small><details className="assistant-source-details"><summary><FileText size={12} />{knowledge.openActions.length} {knowledge.openActions.length === 1 ? 'actie' : 'acties'} · {knowledge.documents.length} {knowledge.documents.length === 1 ? 'document' : 'documenten'} · {knowledge.internalNotes.length} {knowledge.internalNotes.length === 1 ? 'notitie' : 'notities'}</summary><div className="assistant-source-list"><strong>Open acties</strong>{knowledge.openActions.map((action) => <p key={action.id}>{action.title}</p>)}<strong>Documenten</strong>{knowledge.documents.length ? knowledge.documents.map((document) => <p key={document.id}>{document.name}</p>) : <p>Geen documenten vastgelegd</p>}<strong>Interne notities</strong>{knowledge.internalNotes.length ? knowledge.internalNotes.map((note) => <p key={note.id}>{note.text}</p>) : <p>Geen interne notities vastgelegd</p>}</div></details></div>
+    <div className="assistant-context">
+      <div className="assistant-context-chip"><span className="assistant-context-label">Context</span><strong title={partner.name}>{partner.name}</strong><StatusPill status={partner.status} /></div>
+      <details className="assistant-source-details"><summary><FileText size={13} aria-hidden />{knowledge.openActions.length} {knowledge.openActions.length === 1 ? 'actie' : 'acties'} · {knowledge.documents.length} {knowledge.documents.length === 1 ? 'document' : 'documenten'} · {knowledge.internalNotes.length} {knowledge.internalNotes.length === 1 ? 'notitie' : 'notities'}</summary><div className="assistant-source-list"><strong>Open acties</strong>{knowledge.openActions.length ? knowledge.openActions.map((action) => <p key={action.id}>{action.title}</p>) : <p>Geen open acties</p>}<strong>Documenten</strong>{knowledge.documents.length ? knowledge.documents.map((document) => <p key={document.id}>{document.name}</p>) : <p>Geen documenten vastgelegd</p>}<strong>Interne notities</strong>{knowledge.internalNotes.length ? knowledge.internalNotes.map((note) => <p key={note.id}>{note.text}</p>) : <p>Geen interne notities vastgelegd</p>}</div></details>
+    </div>
     <div className="assistant-feed" aria-live="polite" aria-label="Gesprek met Deal Collega">
       {messages.map((message) => <article className={`chat-message message-${message.role}`} key={message.id}>
-        <span className={`chat-avatar chat-avatar-${message.role}`}>{message.role === 'assistant' ? <Sparkles size={14} /> : <UserRound size={14} />}</span>
-        <div className="chat-message-content"><div className="chat-speaker">{message.role === 'assistant' ? 'Deal Collega' : 'Jij'}</div><p>{message.text}</p>{message.sources.length > 0 && <span className="chat-source"><Bot size={11} /> Bronnen: {message.sources.join(' · ')}</span>}{message.role === 'assistant' && <span className="chat-provenance">{message.provenance}</span>}</div>
+        <span className={`chat-avatar chat-avatar-${message.role}`} aria-hidden>{message.role === 'assistant' ? <Sparkles size={14} /> : <UserRound size={14} />}</span>
+        <div className="chat-message-content">
+          <div className="chat-speaker">{message.role === 'assistant' ? 'Deal Collega' : 'Jij'}</div>
+          <div className="chat-bubble">{message.role === 'assistant' ? <StructuredText text={message.text} /> : <p>{message.text}</p>}</div>
+          {message.role === 'assistant' && <div className="chat-meta">{message.sources.length > 0 && <span className="chat-source"><Bot size={12} aria-hidden />{message.sources.join(' · ')}</span>}<span className="chat-provenance">{message.provenance}</span></div>}
+        </div>
       </article>)}
-      {messages.length === 1 && <div className="suggestion-area"><div className="suggestion-heading"><MessageCircle size={13} /> Vragen over {partner.name}</div><div className="suggestion-list">{suggestions.map((suggestion) => <button type="button" className="suggestion-chip" key={suggestion} onClick={() => chooseSuggestion(suggestion)} disabled={isThinking}>{suggestion}</button>)}</div></div>}
-      {isThinking && <div className="chat-message message-assistant"><span className="chat-avatar chat-avatar-assistant"><Sparkles size={14} /></span><div className="chat-message-content"><div className="chat-speaker">Deal Collega</div><p className="thinking-indicator">Denkt mee <i /><i /><i /></p></div></div>}
+      {messages.length === 1 && <div className="suggestion-area"><div className="suggestion-heading">Probeer bijvoorbeeld</div><div className="suggestion-list">{suggestions.map((suggestion) => <button type="button" className="suggestion-chip" key={suggestion} onClick={() => void sendQuestion(suggestion)} disabled={isThinking}>{suggestion}</button>)}</div></div>}
+      {isThinking && <div className="chat-message message-assistant"><span className="chat-avatar chat-avatar-assistant" aria-hidden><Sparkles size={14} /></span><div className="chat-message-content"><div className="chat-speaker">Deal Collega</div><div className="chat-bubble"><span className="thinking-indicator" role="status">Denkt mee <i /><i /><i /></span></div></div></div>}
       <div ref={feedEnd} />
     </div>
     <form className="assistant-composer" onSubmit={(event) => { event.preventDefault(); void sendQuestion() }}>
-      <input ref={inputRef} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Stel een vraag over deze partner…" aria-label="Stel een vraag aan Deal Collega" disabled={isThinking} />
-      <button type="submit" aria-label="Vraag versturen" title="Vraag versturen" disabled={!question.trim() || isThinking}><Send size={16} /></button>
+      <textarea ref={inputRef} rows={1} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={`Vraag iets over ${partner.name}…`} aria-label="Stel een vraag aan Deal Collega" disabled={isThinking} />
+      <button type="submit" aria-label="Vraag versturen" title="Versturen (Enter)" disabled={!question.trim() || isThinking}><Send size={16} /></button>
     </form>
-    <footer className="assistant-disclaimer">Alleen fictieve gegevens uit dit partnerprofiel. Geen externe koppelingen.</footer>
+    <footer className="assistant-disclaimer">Mockantwoorden op basis van fictieve gegevens in dit profiel. Geen echte AI, geen externe koppelingen. Enter = versturen · Shift+Enter = nieuwe regel.</footer>
   </aside>
 }
 

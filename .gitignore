@@ -8,3 +8,5 @@ bin/
 obj/
 .vs/
 .vscode/*.user
+# Interne beleidsdocumenten horen niet in de repository
+AI-Beleid*.docx
