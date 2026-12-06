@@ -83,6 +83,18 @@ function App() {
   }, [])
 
   useEffect(() => {
+    function scrollToPartnerOverview() {
+      if (window.location.hash === '#partner-overview') {
+        document.getElementById('partner-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }
+
+    scrollToPartnerOverview()
+    window.addEventListener('hashchange', scrollToPartnerOverview)
+    return () => window.removeEventListener('hashchange', scrollToPartnerOverview)
+  }, [])
+
+  useEffect(() => {
     function handlePartner360Event(event: Event) {
       const detail = (event as CustomEvent<Partner360Event>).detail
       if (detail.action === 'open-assistant') setIsAssistantOpen(true)
@@ -221,7 +233,7 @@ function App() {
   return <div className="app-shell">
     <aside className="side-rail" aria-label="Hoofdnavigatie">
       <a className="brand-mark" href="#partners" aria-label="Deal Collega 40"><span>DC</span><small>40</small></a><div className="rail-rule" />
-      <button className="rail-button is-current" type="button" title="Partners" aria-label="Partners" onClick={() => document.getElementById('partner-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Building2 size={19} /></button><button className="rail-button" type="button" title="Relaties" aria-label="Relaties" onClick={() => document.getElementById('partner-contacts')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Users size={19} /></button><button className="rail-button" type="button" title="Inzichten" aria-label="Inzichten" onClick={() => document.getElementById('partner-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><BarChart3 size={19} /></button>
+      <a className="rail-button is-current" href="#partner-overview" title="Partners" aria-label="Partners" aria-current="page"><Building2 size={19} /></a><button className="rail-button" type="button" title="Relaties" aria-label="Relaties" onClick={() => document.getElementById('partner-contacts')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Users size={19} /></button><button className="rail-button" type="button" title="Inzichten" aria-label="Inzichten" onClick={() => document.getElementById('partner-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><BarChart3 size={19} /></button>
       <div className="rail-spacer" /><button className="rail-button" type="button" title="Hulp" aria-label="Hulp"><CircleHelp size={19} /></button><div className="user-mark" title="Maurice van Alten">MV</div>
     </aside>
     <main className="workspace" id="partners">
