@@ -1,11 +1,20 @@
 import type { PartnerKnowledge } from '../types/partnerKnowledge'
 import { findApprovedTemplate, templateCategories } from '../config/dealCollegaKnowledge'
 
+export interface WebSource {
+  title: string
+  url: string
+}
+
 export interface AssistantReply {
   text: string
   sources: string[]
   responseKind: 'context-answer' | 'generated-proposal' | 'approved-template' | 'instruction-only'
   provenance: string
+  /** Herkomst: eigen dossier (standaard) of openbare webbronnen. */
+  origin?: 'profile' | 'web' | 'web-unavailable'
+  /** Klikbare bronnen bij online antwoorden. */
+  webSources?: WebSource[]
 }
 
 export async function answerFromMockProfile(knowledge: PartnerKnowledge, question: string): Promise<AssistantReply> {

@@ -12,6 +12,13 @@
 Claude Code werkt uitsluitend aan de visuele laag en met demodata. Echte partnergegevens worden
 nooit in deze repository, in prompts of in screenshots gebruikt.
 
+## Online partneronderzoek (gebouwd)
+
+De assistent beantwoordt webvragen (“wie is Buro Ruw?”, nieuws, website) via `POST /api/research` in de
+backend, met bronvermelding en het label **Openbare bronnen (web)** in de chat. De bron is vervangbaar:
+nu `none` → `claude` (Claude met webzoeken, sleutel nodig) → later `copilot` binnen Microsoft 365.
+Alleen partnernaam, regio en vraag gaan mee; het dossier blijft intern. Zie `backend/README.md`.
+
 ## Volgorde
 
 1. **Databasekeuze en inrichting (IT Deal)**

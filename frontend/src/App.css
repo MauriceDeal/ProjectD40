@@ -271,7 +271,7 @@
 .thinking-indicator { display: inline-flex; align-items: center; gap: 4px; color: var(--color-muted); }
 .thinking-indicator i { width: 6px; height: 6px; border-radius: 50%; background: var(--deal-secondary); animation: thinking 1s ease-in-out infinite; }
 .thinking-indicator i:nth-child(2) { animation-delay: .14s; } .thinking-indicator i:nth-child(3) { animation-delay: .28s; }
-.assistant-composer { display: flex; align-items: flex-end; gap: var(--space-2); margin: 0 var(--space-4) var(--space-2); padding: 6px 6px 6px var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; }
+.assistant-composer { display: flex; flex-direction: column; gap: 2px; margin: 0 var(--space-4) var(--space-2); padding: 6px 6px 6px var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; }
 .assistant-composer:focus-within { border-color: var(--deal-secondary); box-shadow: var(--focus-ring); }
 .assistant-composer textarea { min-width: 0; min-height: 34px; max-height: 140px; flex: 1; padding: 7px 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-ink); font-size: var(--text-md); line-height: 1.45; }
 .assistant-composer textarea:focus-visible { outline: 0; box-shadow: none; }
@@ -279,6 +279,24 @@
 .assistant-composer button { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 36px; border: 0; border-radius: var(--radius-sm); background: var(--primary-fill); color: var(--on-primary-fill); cursor: pointer; transition: background var(--duration-fast) ease; }
 .assistant-composer button:hover:not(:disabled) { background: var(--primary-fill-hover); }
 .assistant-composer button:disabled { background: var(--color-line); color: var(--color-subtle); cursor: default; }
+.assistant-composer-row { display: flex; align-items: flex-end; gap: var(--space-2); }
+.online-toggle { position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); cursor: pointer; user-select: none; transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease; }
+.online-toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.online-toggle:hover { border-color: var(--status-info-border); }
+.online-toggle:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.online-toggle.is-on { border-color: var(--status-info-border); background: var(--status-info-soft); color: var(--status-info); }
+.chat-origin { margin-bottom: 4px; }
+.chat-bubble-web { border-left: 3px solid var(--status-info); }
+.chat-web-sources { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-surface); }
+.chat-web-sources-title { display: block; margin-bottom: 4px; color: var(--color-subtle); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: .04em; text-transform: uppercase; }
+.chat-web-sources ol { display: grid; gap: 2px; margin: 0; padding-left: 18px; color: var(--color-subtle); font-size: var(--text-xs); }
+.chat-web-sources a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; color: var(--deal-secondary-ink); text-decoration: none; }
+.chat-web-sources a:hover span { text-decoration: underline; }
+.chat-web-sources a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-semibold); }
+.chat-web-sources a small { flex: 0 0 auto; color: var(--color-subtle); font-size: var(--text-2xs); }
+.chat-web-sources a svg { flex: 0 0 auto; }
+.suggestion-chip-web { display: inline-flex; align-items: center; gap: 6px; border-color: var(--status-info-border); }
+.suggestion-chip-web svg { flex: 0 0 auto; color: var(--status-info); }
 .assistant-disclaimer { padding: 0 var(--space-4) var(--space-3); color: var(--color-subtle); font-size: var(--text-2xs); line-height: 1.45; text-align: center; }
 
 /* ---------- Animaties ---------- */
