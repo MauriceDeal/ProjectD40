@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -146,14 +146,17 @@ public sealed class CopilotResearchProvider(
         return new PartnerResearchResult(ResearchStatus.Ok, Name, text, sources);
     }
 
-    private static string BuildPrompt(PartnerResearchRequest request)
+    internal static string BuildPrompt(PartnerResearchRequest request)
     {
         var region = string.IsNullOrWhiteSpace(request.Region) ? "" : $" (regio: {request.Region})";
+        var subject = string.IsNullOrWhiteSpace(request.PartnerName)
+            ? ""
+            : $"\nDe vraag gaat over de partnerorganisatie \"{request.PartnerName}\"{region}. Bestaan er meerdere organisaties met deze naam, kies de meest waarschijnlijke en noem de andere.";
         return $"""
-            Zoek openbare informatie op het web over de organisatie "{request.PartnerName}"{region} en beantwoord de vraag in het Nederlands.
-            Gebruik alleen openbare webbronnen en vermeld ze. Bestaan er meerdere organisaties met deze naam, kies de meest waarschijnlijke en noem de andere.
-            Vind je weinig betrouwbaars, zeg dat eerlijk. Noem van personen alleen hun openbare zakelijke rol.
-            Opbouw: Wie ze zijn, Wat ze doen (opsomming), Recent nieuws (met datum, alleen als gevonden), Website, Relevant voor Deal (Ã©Ã©n zin).
+            Je bent Deal Collega, de digitale collega van Deal (Drechtsteden). Beantwoord de vraag van deze medewerker in het Nederlands.
+            Gebruik wat relevant is uit SharePoint, Outlook en Teams van Deal en uit openbare webbronnen, en vermeld waar je informatie vandaan komt.
+            Vind je weinig betrouwbaars, zeg dat eerlijk in plaats van te gokken. Noem van externe personen alleen hun zakelijke rol.
+            Antwoord kort en zakelijk, met korte kopjes en opsommingen waar dat helpt.{subject}
 
             Vraag: {request.Question}
             """;
