@@ -1,7 +1,9 @@
 # Aanvraag IT Deal — Microsoft 365 Copilot voor Deal Collega #40
 
-Deal Collega #40 (Partner 360) gebruikt **Microsoft 365 Copilot** om openbare informatie over partners
-op te zoeken, bijvoorbeeld “Wie is Buro Ruw?”. De code staat klaar
+Deal Collega #40 is de **digitale collega** van Deal: één chatbot voor alle vragen over of rond Deal.
+Hij antwoordt op basis van wat medewerkers in Partner 360 invoeren, en via **Microsoft 365 Copilot** op basis
+van SharePoint, Outlook, Teams en openbare webbronnen. Voorbeelden: “Wie is Buro Ruw?”, “Wat staat er op
+SharePoint over het partnerprogramma?”, “Welke mails had ik deze week over evenementen?”. De code staat klaar
 (`backend/DealCollega.Api/Research/CopilotResearchProvider.cs`). Om hem aan te zetten is het volgende
 van IT Deal nodig.
 
@@ -17,7 +19,7 @@ Medewerker logt in met Deal-account (Entra ID)
 - De Copilot Chat API werkt **alleen namens een ingelogde medewerker** (delegated). App-only is niet
   mogelijk. Elke gebruiker heeft daarom een eigen Copilot-licentie nodig.
 - Alles blijft binnen de Microsoft 365-tenant van Deal.
-- Naar Copilot gaan alleen de **partnernaam, de regio en de vraag**. Het interne dossier gaat niet mee.
+- Naar Copilot gaan alleen de **vraag** en, als de vraag over een partner gaat, de **partnernaam en regio**. Het lokale dossier gaat niet mee; Copilot zoekt zelf in Microsoft 365 met de rechten van de medewerker.
 
 ## Benodigd van IT Deal
 

@@ -27,16 +27,17 @@ app.MapGet("/api/partners", () => Results.Ok(PartnerTestData.All));
 app.MapGet("/api/research/status", (IPartnerResearchProvider provider) =>
     Results.Ok(new { provider = provider.Name, configured = provider.Name != "none" }));
 
-// Online partneronderzoek. Accepteert alleen naam, regio en vraag; interne gegevens worden niet doorgestuurd.
+// Vragen aan Deal Collega die buiten het lokale dossier gaan (web; met Copilot ook SharePoint, Outlook en Teams).
+// Accepteert alleen de vraag en optioneel partnernaam en regio; interne dossiergegevens worden niet doorgestuurd.
 app.MapPost("/api/research", async (PartnerResearchRequest request, IPartnerResearchProvider provider, CancellationToken cancellationToken) =>
 {
-    var partnerName = request.PartnerName?.Trim() ?? "";
+    var partnerName = string.IsNullOrWhiteSpace(request.PartnerName) ? null : request.PartnerName.Trim();
     var question = request.Question?.Trim() ?? "";
     var region = string.IsNullOrWhiteSpace(request.Region) ? null : request.Region.Trim();
 
-    if (partnerName.Length is 0 or > 200 || question.Length is 0 or > 1000 || region?.Length > 100)
+    if (partnerName?.Length > 200 || question.Length is 0 or > 1000 || region?.Length > 100)
     {
-        return Results.BadRequest(new { error = "Geef een partnernaam (max. 200 tekens) en een vraag (max. 1000 tekens)." });
+        return Results.BadRequest(new { error = "Stel een vraag van maximaal 1000 tekens (partnernaam maximaal 200 tekens)." });
     }
 
     var result = await provider.ResearchAsync(new PartnerResearchRequest(partnerName, region, question), cancellationToken);

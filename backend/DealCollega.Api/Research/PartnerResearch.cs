@@ -1,10 +1,10 @@
 namespace DealCollega.Api.Research;
 
 /// <summary>
-/// Vraag aan een externe onderzoeksbron. Bevat bewust alleen de partnernaam, optioneel een regio
-/// en de vraag: interne notities, contactpersonen, contractwaarden en documenten gaan nooit mee.
+/// Vraag aan Deal Collega. Bevat bewust alleen de vraag en optioneel een partnernaam en regio:
+/// interne notities, contactpersonen, contractwaarden en documenten gaan nooit mee.
 /// </summary>
-public sealed record PartnerResearchRequest(string PartnerName, string? Region, string Question);
+public sealed record PartnerResearchRequest(string? PartnerName, string? Region, string Question);
 
 public sealed record ResearchSource(string Title, string Url);
 

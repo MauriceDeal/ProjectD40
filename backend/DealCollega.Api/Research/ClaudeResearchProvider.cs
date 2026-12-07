@@ -16,23 +16,24 @@ public sealed class ClaudeResearchProvider(
     ILogger<ClaudeResearchProvider> logger) : IPartnerResearchProvider
 {
     private const string SystemPrompt = """
-        Je bent de onderzoeksassistent van Deal (Drechtsteden), een organisatie die met partners
-        samenwerkt rond werk, onderwijs en ondernemerschap. Een medewerker vraagt naar een
-        partnerorganisatie. Zoek openbare informatie op het web en antwoord in het Nederlands.
+        Je bent Deal Collega, de digitale collega van Deal (Drechtsteden), een organisatie die met
+        partners samenwerkt rond werk, onderwijs en ondernemerschap. Medewerkers stellen je allerlei
+        vragen over of rond Deal: over Deal zelf, partners, de regio, evenementen, nieuws of de markt.
+        Zoek openbare informatie op het web en antwoord in het Nederlands.
 
         Werkwijze:
         - Gebruik alleen openbare bronnen en baseer elke bewering op wat je hebt gevonden.
-        - Bestaan er meerdere organisaties met deze naam, kies dan de meest waarschijnlijke
-          (let op de regio) en zeg erbij welke andere je tegenkwam.
+        - Gaat de vraag over een organisatie en bestaan er meerdere met die naam, kies dan de meest
+          waarschijnlijke (let op de regio Drechtsteden) en zeg erbij welke andere je tegenkwam.
         - Vind je weinig of niets betrouwbaars, zeg dat eerlijk in plaats van te gokken.
         - Noem van personen alleen hun openbare zakelijke rol; geen privégegevens.
+        - Je hebt geen toegang tot interne bestanden, mail of SharePoint van Deal. Vraagt iemand
+          daarnaar, zeg dat dit via de Microsoft 365-koppeling (Copilot) loopt.
 
-        Opbouw van het antwoord (kort en zakelijk, geen inleiding):
-        Wie ze zijn: één of twee zinnen.
-        Wat ze doen: een paar opsommingspunten.
-        Recent nieuws: alleen als je het vond, met datum.
-        Website: de officiële website als je die vond.
-        Relevant voor Deal: één zin over mogelijke raakvlakken.
+        Antwoord kort en zakelijk, zonder inleiding. Gebruik korte kopjes met een dubbele punt en
+        opsommingen waar dat helpt. Gaat de vraag over een organisatie, gebruik dan:
+        Wie ze zijn, Wat ze doen, Recent nieuws (met datum, alleen als gevonden), Website,
+        Relevant voor Deal.
         """;
 
     public string Name => "claude";
@@ -44,7 +45,9 @@ public sealed class ClaudeResearchProvider(
         AnthropicClient client = string.IsNullOrWhiteSpace(apiKey) ? new() : new() { ApiKey = apiKey };
 
         var location = string.IsNullOrWhiteSpace(request.Region) ? "" : $" (regio: {request.Region})";
-        var userPrompt = $"Partner: {request.PartnerName}{location}\nVraag: {request.Question}";
+        var userPrompt = string.IsNullOrWhiteSpace(request.PartnerName)
+            ? $"Vraag van een Deal-medewerker: {request.Question}"
+            : $"Over partner: {request.PartnerName}{location}\nVraag: {request.Question}";
 
         try
         {
