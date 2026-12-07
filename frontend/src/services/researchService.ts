@@ -9,10 +9,12 @@ export interface ResearchRequest {
   partnerName: string
   region?: string
   question: string
+  /** Entra-token van de ingelogde medewerker; nodig voor Copilot (wordt ingevuld zodra Entra-login er is). */
+  accessToken?: string
 }
 
 interface ResearchResponse {
-  status: 'ok' | 'not-configured' | 'refused' | 'error'
+  status: 'ok' | 'not-configured' | 'sign-in-required' | 'refused' | 'error'
   provider: string
   answer: string
   sources: WebSource[]
@@ -20,7 +22,7 @@ interface ResearchResponse {
 
 const providerLabels: Record<string, string> = {
   claude: 'Claude met webzoeken',
-  copilot: 'Microsoft Copilot',
+  copilot: 'Microsoft 365 Copilot',
   none: 'Geen onderzoeksbron ingesteld',
 }
 
@@ -36,7 +38,10 @@ export async function researchPartnerOnline(request: ResearchRequest, signal?: A
   try {
     response = await fetch('/api/research', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(request.accessToken ? { Authorization: `Bearer ${request.accessToken}` } : {}),
+      },
       body: JSON.stringify({
         partnerName: request.partnerName,
         region: request.region && !/^(onbekend|niet .*)$/i.test(request.region) ? request.region : undefined,
@@ -63,7 +68,10 @@ export async function researchPartnerOnline(request: ResearchRequest, signal?: A
 
   const providerLabel = providerLabels[result.provider] ?? result.provider
   if (result.status !== 'ok') {
-    return unavailable(result.answer, result.status === 'not-configured' ? 'Online zoeken nog niet ingesteld' : 'Online zoeken mislukt')
+    const label = result.status === 'not-configured'
+      ? 'Online zoeken nog niet ingesteld'
+      : result.status === 'sign-in-required' ? 'Inloggen met Deal-account nodig' : 'Online zoeken mislukt'
+    return unavailable(result.answer, label)
   }
 
   const webSources = (result.sources ?? []).filter((source) => /^https?:\/\//i.test(source.url))
@@ -72,8 +80,10 @@ export async function researchPartnerOnline(request: ResearchRequest, signal?: A
     sources: [],
     webSources,
     origin: 'web',
+    // Copilot kan naast het web ook Microsoft 365-bronnen van Deal gebruiken; dat maken we zichtbaar.
+    originLabel: result.provider === 'copilot' ? 'Copilot · web en Deal-bronnen' : 'Openbare bronnen (web)',
     responseKind: 'context-answer',
-    provenance: `Openbare bronnen (web) · ${providerLabel} · controleer voor gebruik`,
+    provenance: `${providerLabel} · controleer voor gebruik`,
   }
 }
 

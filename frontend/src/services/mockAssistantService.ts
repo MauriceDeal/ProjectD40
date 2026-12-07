@@ -13,6 +13,8 @@ export interface AssistantReply {
   provenance: string
   /** Herkomst: eigen dossier (standaard) of openbare webbronnen. */
   origin?: 'profile' | 'web' | 'web-unavailable'
+  /** Label bij online antwoorden, bijv. 'Openbare bronnen (web)'. */
+  originLabel?: string
   /** Klikbare bronnen bij online antwoorden. */
   webSources?: WebSource[]
 }

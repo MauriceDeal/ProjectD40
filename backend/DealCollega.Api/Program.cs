@@ -5,6 +5,9 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<ResearchOptions>(builder.Configuration.GetSection(ResearchOptions.SectionName));
+builder.Services.Configure<CopilotOptions>(builder.Configuration.GetSection(CopilotOptions.SectionName));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient(nameof(CopilotResearchProvider), client => client.Timeout = TimeSpan.FromSeconds(90));
 builder.Services.AddSingleton<UnconfiguredResearchProvider>();
 builder.Services.AddSingleton<CopilotResearchProvider>();
 builder.Services.AddSingleton<ClaudeResearchProvider>();

@@ -12,6 +12,7 @@ public static class ResearchStatus
 {
     public const string Ok = "ok";
     public const string NotConfigured = "not-configured";
+    public const string SignInRequired = "sign-in-required";
     public const string Refused = "refused";
     public const string Error = "error";
 }

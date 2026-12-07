@@ -16,7 +16,7 @@ nooit in deze repository, in prompts of in screenshots gebruikt.
 
 De assistent beantwoordt webvragen (“wie is Buro Ruw?”, nieuws, website) via `POST /api/research` in de
 backend, met bronvermelding en het label **Openbare bronnen (web)** in de chat. De bron is vervangbaar:
-nu `none` → `claude` (Claude met webzoeken, sleutel nodig) → later `copilot` binnen Microsoft 365.
+nu `none`; **gekozen route: `copilot`** (Microsoft 365 Copilot Chat API, wacht op IT Deal, zie `docs/copilot-aanvraag-it.md`). `claude` blijft beschikbaar als alternatief.
 Alleen partnernaam, regio en vraag gaan mee; het dossier blijft intern. Zie `backend/README.md`.
 
 ## Volgorde

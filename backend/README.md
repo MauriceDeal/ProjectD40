@@ -18,7 +18,7 @@ endpoint. De bron is vervangbaar via `Research:Provider` in `appsettings.json`:
 | --- | --- | --- |
 | `none` (standaard) | Geeft netjes “online zoeken nog niet ingesteld” terug | Actief |
 | `claude` | Claude (`claude-opus-5-5`) met de webzoektool; antwoord met bronvermelding | Gebouwd, sleutel nodig |
-| `copilot` | Microsoft Copilot binnen Microsoft 365 van Deal | Plaatshouder |
+| `copilot` | Microsoft 365 Copilot Chat API (Graph `/beta`) namens de ingelogde medewerker | **Gekozen route.** Gebouwd, wacht op IT Deal |
 
 ### Privacyregels
 
@@ -29,7 +29,7 @@ endpoint. De bron is vervangbaar via `Research:Provider` in `appsettings.json`:
 
 ### Claude aanzetten (lokaal)
 
-Vereist de .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`).
+Vereist de .NET 10 SDK. Zonder beheerdersrechten: Microsofts `dotnet-install.ps1 -Channel 10.0 -InstallDir "$env:LOCALAPPDATA\Microsoft\dotnet"`.
 
 ```powershell
 cd backend/DealCollega.Api
@@ -42,9 +42,16 @@ dotnet run
 Alternatief: `ANTHROPIC_API_KEY` als omgevingsvariabele of `Anthropic:ApiKey` in user-secrets.
 Instellingen: `Research:ClaudeModel` (standaard `claude-opus-5-5`) en `Research:MaxSearches` (standaard 5).
 
-### Overstappen naar Copilot
+### Copilot (gekozen route)
 
-1. Implementeer `Research/UnconfiguredResearchProvider.cs` → `CopilotResearchProvider.ResearchAsync`
-   (bijv. via Copilot Studio / Microsoft Graph binnen de tenant van Deal, met Entra ID).
-2. Zet `Research:Provider` op `copilot`. De frontend hoeft niet te veranderen: het contract
-   (`status`, `provider`, `answer`, `sources[]`) blijft gelijk.
+`Research/CopilotResearchProvider.cs` roept de Microsoft 365 Copilot Chat API aan
+(`POST /beta/copilot/conversations` → `/chat`, webzoeken via `contextualResources.webContext.isWebEnabled`).
+De API werkt alleen namens een ingelogde medewerker met Copilot-licentie. De backend wisselt het
+Entra-token van de medewerker in via on-behalf-of (MSAL). Wat IT Deal moet leveren en hoe je het
+instelt: [docs/copilot-aanvraag-it.md](../docs/copilot-aanvraag-it.md).
+
+Meldingen zolang het niet compleet is:
+- geen Tenant/Client/Secret: "koppeling nog niet ingericht";
+- geen ingelogde medewerker: "Log in met je Deal-account".
+
+Het contract (`status`, `provider`, `answer`, `sources[]`) is voor elke bron gelijk; de frontend hoeft niet te veranderen.

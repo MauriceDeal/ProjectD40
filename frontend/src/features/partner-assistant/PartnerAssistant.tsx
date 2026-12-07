@@ -142,7 +142,7 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
         <span className={`chat-avatar chat-avatar-${message.role}`} aria-hidden>{message.role === 'assistant' ? <Sparkles size={14} /> : <UserRound size={14} />}</span>
         <div className="chat-message-content">
           <div className="chat-speaker">{message.role === 'assistant' ? 'Deal Collega' : 'Jij'}</div>
-          {message.role === 'assistant' && message.origin === 'web' && <span className="badge badge-info chat-origin"><Globe size={12} aria-hidden />Openbare bronnen (web)</span>}
+          {message.role === 'assistant' && message.origin === 'web' && <span className="badge badge-info chat-origin"><Globe size={12} aria-hidden />{message.originLabel ?? 'Openbare bronnen (web)'}</span>}
           {message.role === 'assistant' && message.origin === 'web-unavailable' && <span className="badge badge-neutral chat-origin"><Globe size={12} aria-hidden />Online zoeken</span>}
           <div className={`chat-bubble${message.origin === 'web' ? ' chat-bubble-web' : ''}`}>{message.role === 'assistant' ? <StructuredText text={message.text} /> : <p>{message.text}</p>}</div>
           {message.role === 'assistant' && message.webSources && message.webSources.length > 0 && <div className="chat-web-sources">
