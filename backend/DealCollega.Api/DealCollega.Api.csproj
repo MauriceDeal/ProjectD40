@@ -3,5 +3,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Sleutels lokaal via `dotnet user-secrets`; nooit in Git. -->
+    <UserSecretsId>deal-collega-40-api</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.17.0" />
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.93.0" />
+  </ItemGroup>
 </Project>

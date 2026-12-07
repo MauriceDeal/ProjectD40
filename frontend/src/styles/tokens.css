@@ -1,0 +1,194 @@
+/*
+  Deal Collega #40 — design tokens
+  Eén bron voor kleur, typografie, ruimte, radius, schaduw en beweging.
+  Componenten gebruiken uitsluitend deze variabelen. Zie docs/design-system.md.
+*/
+:root {
+  /* Merk — Deal Drechtsteden */
+  --deal-primary: #312783;
+  --deal-primary-hover: #261e6b;
+  --deal-primary-soft: rgba(49, 39, 131, 0.07);
+  --deal-primary-border: rgba(49, 39, 131, 0.24);
+  --deal-primary-strong: #1d1757;
+  --deal-secondary: #41b9b8;
+  --deal-secondary-ink: #12595a;
+  --deal-secondary-soft: rgba(65, 185, 184, 0.12);
+  --deal-secondary-border: rgba(65, 185, 184, 0.45);
+  --deal-secondary-hover: #2f9d9c;
+
+  /* Neutralen */
+  --color-ink: #1f1d2b;
+  --color-muted: #5b5968;
+  --color-subtle: #75737f;
+  --color-faint: #9a98a6;
+  --color-line: #e6e4ee;
+  --color-line-strong: #d3d0de;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-canvas: #f5f5f9;
+  --color-surface-tint: #f3f2f8;
+  --color-surface-teal: #eef8f8;
+  --color-surface-glass: rgba(255, 255, 255, 0.82);
+  --color-overlay: rgba(24, 21, 56, 0.5);
+  --color-shadow-soft: rgba(31, 27, 74, 0.06);
+  --color-shadow-medium: rgba(31, 27, 74, 0.11);
+  --color-shadow-strong: rgba(31, 27, 74, 0.2);
+  --color-on-primary: #ffffff;
+  --color-on-primary-soft: rgba(255, 255, 255, 0.13);
+  --color-on-primary-muted: rgba(255, 255, 255, 0.68);
+  --color-on-primary-border: rgba(255, 255, 255, 0.24);
+
+  /* Semantisch — altijd combineren met tekst of icoon */
+  --status-success: #23683f;
+  --status-success-soft: #e9f5ed;
+  --status-success-border: #c6e3cf;
+  --status-warning: #8a5a06;
+  --status-warning-soft: #fff4d9;
+  --status-warning-border: #f1dfae;
+  --status-danger: #b03a32;
+  --status-danger-soft: #fdeeeb;
+  --status-danger-border: #f2cfc9;
+  --status-info: #3f6481;
+  --status-info-soft: #eaf2f7;
+  --status-info-border: #d1e2ed;
+  --status-neutral: #5b5968;
+  --status-neutral-soft: #f0eff5;
+
+  /* Avatars */
+  --avatar-0-bg: #ebeaf7; --avatar-0-ink: #312783;
+  --avatar-1-bg: #f8ece0; --avatar-1-ink: #8a552b;
+  --avatar-2-bg: #e3edf3; --avatar-2-ink: #3f6481;
+  --avatar-3-bg: #f5e7ea; --avatar-3-ink: #8a4c5a;
+  --avatar-4-bg: #e3f3f2; --avatar-4-ink: #12595a;
+  --avatar-5-bg: #edf2e6; --avatar-5-ink: #4b6531;
+
+  /* Typografie (geen externe fontdownload; zie src/assets/fonts/README.md) */
+  --font-family: 'Montserrat', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-heading: 'Montserrat', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 32px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Ruimte — 4px-raster */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Vorm */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Diepte */
+  --shadow-xs: 0 1px 2px var(--color-shadow-soft);
+  --shadow-panel: 0 1px 2px var(--color-shadow-soft), 0 8px 24px var(--color-shadow-soft);
+  --shadow-pop: 0 18px 48px var(--color-shadow-strong);
+  --shadow-drawer: -16px 0 48px var(--color-shadow-medium);
+  --focus-ring: 0 0 0 3px rgba(65, 185, 184, 0.35);
+
+  /* Beweging */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+
+  /* Layout */
+  --rail-width: 76px;
+  --topbar-height: 64px;
+  --content-max: 1480px;
+
+  /* Vlakken met merkkleur (knoppen, navigatie) */
+  --primary-fill: var(--deal-primary);
+  --primary-fill-hover: var(--deal-primary-hover);
+  --on-primary-fill: #ffffff;
+  --rail-bg: #2a2172;
+  --rail-bg-end: #312783;
+
+  /* Oude aliassen — blijven bestaan voor bestaande componenten */
+  --forest: var(--deal-primary);
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --canvas: var(--color-canvas);
+  --sans: var(--font-family);
+  --display: var(--font-heading);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --deal-primary: #8f86e6;
+    --deal-primary-hover: #a59df0;
+    --deal-primary-soft: rgba(143, 134, 230, 0.14);
+    --deal-primary-border: rgba(143, 134, 230, 0.36);
+    --deal-primary-strong: #19163a;
+    --deal-secondary: #4fc7c6;
+    --deal-secondary-ink: #7fdcdb;
+    --deal-secondary-soft: rgba(79, 199, 198, 0.14);
+    --deal-secondary-border: rgba(79, 199, 198, 0.45);
+
+    --color-ink: #ecebf3;
+    --color-muted: #b4b2c2;
+    --color-subtle: #9896a8;
+    --color-faint: #767487;
+    --color-line: #2e2c3d;
+    --color-line-strong: #3d3b4f;
+    --color-surface: #1a1926;
+    --color-surface-raised: #21202f;
+    --color-canvas: #12111b;
+    --color-surface-tint: #232233;
+    --color-surface-teal: #172a2d;
+    --color-surface-glass: rgba(26, 25, 38, 0.85);
+    --color-overlay: rgba(5, 4, 12, 0.66);
+    --color-shadow-soft: rgba(0, 0, 0, 0.25);
+    --color-shadow-medium: rgba(0, 0, 0, 0.35);
+    --color-shadow-strong: rgba(0, 0, 0, 0.5);
+
+    --status-success: #6fd093;
+    --status-success-soft: rgba(111, 208, 147, 0.12);
+    --status-success-border: rgba(111, 208, 147, 0.35);
+    --status-warning: #f0bf5a;
+    --status-warning-soft: rgba(240, 191, 90, 0.12);
+    --status-warning-border: rgba(240, 191, 90, 0.35);
+    --status-danger: #f08a80;
+    --status-danger-soft: rgba(240, 138, 128, 0.12);
+    --status-danger-border: rgba(240, 138, 128, 0.35);
+    --status-info: #8fb8d6;
+    --status-info-soft: rgba(143, 184, 214, 0.12);
+    --status-info-border: rgba(143, 184, 214, 0.35);
+    --status-neutral: #b4b2c2;
+    --status-neutral-soft: #262536;
+
+    --avatar-0-bg: rgba(143, 134, 230, 0.18); --avatar-0-ink: #c3bdf5;
+    --avatar-1-bg: rgba(224, 160, 110, 0.16); --avatar-1-ink: #eab68a;
+    --avatar-2-bg: rgba(143, 184, 214, 0.16); --avatar-2-ink: #a9cbe3;
+    --avatar-3-bg: rgba(220, 140, 160, 0.16); --avatar-3-ink: #e8a9b8;
+    --avatar-4-bg: rgba(79, 199, 198, 0.16); --avatar-4-ink: #8fe0df;
+    --avatar-5-bg: rgba(150, 190, 110, 0.16); --avatar-5-ink: #b9d69a;
+
+    --primary-fill: #8f86e6;
+    --primary-fill-hover: #a59df0;
+    --on-primary-fill: #14122a;
+    --rail-bg: #17152f;
+    --rail-bg-end: #1d1a3d;
+
+    color-scheme: dark;
+  }
+}
