@@ -7,7 +7,7 @@
 .profile-hero-top { display: flex; align-items: flex-start; gap: var(--space-4); }
 .detail-avatar { width: 56px; height: 56px; display: grid; place-items: center; flex: 0 0 56px; border-radius: var(--radius-lg); font-family: var(--font-heading); font-size: var(--text-lg); font-weight: 800; }
 .identity-copy { min-width: 0; flex: 1; }
-.identity-copy h3 { margin: 2px 0 var(--space-2); color: var(--color-ink); font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: 1.2; overflow-wrap: anywhere; }
+.identity-copy h1 { margin: 2px 0 var(--space-2); color: var(--color-ink); font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: 1.2; overflow-wrap: anywhere; }
 .identity-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .section-kicker { display: block; margin: 0 0 2px; color: var(--color-subtle); font-size: var(--text-2xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; text-transform: uppercase; }
 .profile-summary { max-width: 68ch; margin: var(--space-4) 0 0; color: var(--color-muted); font-size: var(--text-md); line-height: 1.65; }
@@ -158,7 +158,7 @@
   .profile-hero-top { flex-wrap: wrap; }
   .profile-hero-top > .button { order: 3; width: 100%; }
   .detail-avatar { width: 48px; height: 48px; flex-basis: 48px; }
-  .identity-copy h3 { font-size: var(--text-xl); }
+  .identity-copy h1 { font-size: var(--text-xl); }
   .workspace-section-heading { flex-wrap: wrap; }
   .action-row { grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: var(--space-2); }
   .action-badges { grid-column: 2; grid-row: 2; }

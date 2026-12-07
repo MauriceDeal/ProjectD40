@@ -277,7 +277,7 @@ function Partner360Workspace({ profile, onChange, onOpenAssistant }: Props) {
         <span className={`detail-avatar avatar-${avatarIndex(profile.name)}`} aria-hidden>{initials(profile.name)}</span>
         <div className="identity-copy">
           <p className="section-kicker">Partnerprofiel</p>
-          <h3 id="partner-profile-heading" title={profile.name}>{profile.name}</h3>
+          <h1 id="partner-profile-heading" title={profile.name} tabIndex={-1}>{profile.name}</h1>
           <div className="identity-badges"><StatusPill status={profile.status} /><ContractBadge contractEndDate={profile.contractEndDate} always /></div>
         </div>
         <button className="button button-secondary compact-button" type="button" onClick={() => setPartnerDraft({ name: profile.name, category: profile.category, region: profile.region, status: profile.status, owner: profile.owner, annualValue: profile.annualValue, contractEndDate: profile.contractEndDate ?? '', summary: profile.summary })}><Pencil size={14} aria-hidden />Bewerken</button>
@@ -359,7 +359,7 @@ function Partner360Workspace({ profile, onChange, onOpenAssistant }: Props) {
 
     <section className="assistant-prompt-section" aria-labelledby="assistant-section-heading">
       <span className="assistant-prompt-icon" aria-hidden><Sparkles size={18} /></span>
-      <div className="assistant-prompt-copy"><h4 id="assistant-section-heading">Sparren over {profile.name}</h4><p>De mockassistent gebruikt alleen dit profiel. Later wordt dit Microsoft Copilot binnen de omgeving van Deal.</p></div>
+      <div className="assistant-prompt-copy"><h4 id="assistant-section-heading">Sparren over {profile.name}</h4><p>Open Deal Collega op een eigen pagina: vragen over dit dossier, of online opzoeken wie deze partner is.</p></div>
       <button className="button button-primary compact-button" type="button" onClick={onOpenAssistant}><Sparkles size={14} aria-hidden />Open assistent</button>
     </section>
 

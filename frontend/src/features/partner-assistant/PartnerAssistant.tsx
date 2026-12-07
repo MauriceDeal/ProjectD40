@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
-import { Bot, ExternalLink, FileText, FlaskConical, Globe, Send, Sparkles, UserRound, X } from 'lucide-react'
+import { Bot, ExternalLink, FileText, FlaskConical, Globe, Send, Sparkles, UserRound } from 'lucide-react'
 import { askDealCollega } from '../../services/assistantService'
 import { isOnlineQuestion } from '../../services/researchService'
 import type { AssistantReply } from '../../services/mockAssistantService'
@@ -22,8 +22,8 @@ const suggestions = [
 
 interface PartnerAssistantProps {
   partner: Partner360Profile
-  isOpen: boolean
-  onClose: () => void
+  /** Link naar het partnerprofiel, getoond rechtsboven. */
+  profileHref?: string
 }
 
 /** Zet platte mocktekst om in alinea's en opsommingen, zonder HTML te interpreteren. */
@@ -47,7 +47,7 @@ function StructuredText({ text }: { text: string }) {
   return <>{blocks}</>
 }
 
-export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantProps) {
+export function PartnerAssistant({ partner, profileHref }: PartnerAssistantProps) {
   const knowledge = {
     openActions: partner.openActions.filter((action) => action.status !== 'Afgerond'),
     documents: partner.documents,
@@ -64,21 +64,13 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    if (isOpen) inputRef.current?.focus()
-  }, [isOpen])
+    inputRef.current?.focus({ preventScroll: true })
+  }, [])
 
   useEffect(() => {
-    feedEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    const feed = feedEnd.current?.parentElement
+    if (feed) feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' })
   }, [messages, isThinking])
-
-  useEffect(() => {
-    if (!isOpen) return
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
 
   useEffect(() => {
     const input = inputRef.current
@@ -128,10 +120,10 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
     }
   }
 
-  return <aside className="assistant-drawer" hidden={!isOpen} role="dialog" aria-modal="false" aria-labelledby="assistant-title">
+  return <section className="assistant-panel" aria-labelledby="assistant-title">
     <header className="assistant-header">
       <div className="assistant-brand"><span className="assistant-brand-icon"><Sparkles size={17} aria-hidden /></span><div><h2 id="assistant-title">Deal Collega</h2><p><span className="badge badge-warning"><FlaskConical size={12} aria-hidden />Dossier: mock</span><span className="badge badge-info"><Globe size={12} aria-hidden />Web: openbare bronnen</span></p></div></div>
-      <button className="assistant-close" type="button" aria-label="Deal Collega sluiten" onClick={onClose}><X size={18} /></button>
+      {profileHref && <a className="button button-secondary compact-button" href={profileHref}><UserRound size={14} aria-hidden />Profiel</a>}
     </header>
     <div className="assistant-context">
       <div className="assistant-context-chip"><span className="assistant-context-label">Context</span><strong title={partner.name}>{partner.name}</strong><StatusPill status={partner.status} /></div>
@@ -167,7 +159,7 @@ export function PartnerAssistant({ partner, isOpen, onClose }: PartnerAssistantP
       </div>
     </form>
     <footer className="assistant-disclaimer">Dossiervragen: mockgegevens uit dit profiel. Webvragen (“wie is…”, nieuws, website) en “Zoek ook online”: openbare bronnen via de backend; alleen naam, regio en vraag gaan mee. Enter = versturen · Shift+Enter = nieuwe regel.</footer>
-  </aside>
+  </section>
 }
 
 function hostname(url: string): string {

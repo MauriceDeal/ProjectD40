@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react'
+
+/**
+ * Eenvoudige hash-router. Hash-links (#/partners/123) werken ook op statische hosting
+ * zoals GitHub Pages, waar verversen op een diepe link anders een 404 geeft.
+ */
+export type Route =
+  | { name: 'home' }
+  | { name: 'partners' }
+  | { name: 'partner'; id: string }
+  | { name: 'assistant'; id?: string }
+  | { name: 'sources' }
+  | { name: 'not-found' }
+
+export function parseRoute(hash: string): Route {
+  // Oude ankers uit de eerdere één-pagina-versie blijven werken.
+  if (hash === '#partner-overview') return { name: 'partners' }
+  if (hash === '#data-sources') return { name: 'sources' }
+  if (hash === '' || hash === '#' || hash === '#/' || hash === '#partners') return { name: 'home' }
+
+  const segments = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(safeDecode)
+  const [first, second, ...rest] = segments
+  if (rest.length) return { name: 'not-found' }
+  if (first === 'partners') return second ? { name: 'partner', id: second } : { name: 'partners' }
+  if (first === 'assistent') return second ? { name: 'assistant', id: second } : { name: 'assistant' }
+  if (first === 'bronnen' && !second) return { name: 'sources' }
+  return { name: 'not-found' }
+}
+
+export function routeHref(route: Route): string {
+  switch (route.name) {
+    case 'home': return '#/'
+    case 'partners': return '#/partners'
+    case 'partner': return `#/partners/${encodeURIComponent(route.id)}`
+    case 'assistant': return route.id ? `#/assistent/${encodeURIComponent(route.id)}` : '#/assistent'
+    case 'sources': return '#/bronnen'
+    case 'not-found': return '#/'
+  }
+}
+
+export function navigate(route: Route) {
+  window.location.hash = routeHref(route)
+}
+
+export function useHashRoute(): Route {
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash))
+  useEffect(() => {
+    const update = () => setRoute(parseRoute(window.location.hash))
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return route
+}
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}

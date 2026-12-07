@@ -1,42 +1,62 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { AlertTriangle, ArrowUpRight, BarChart3, Building2, CalendarClock, CalendarX2, ChevronRight, CircleHelp, Crown, Database, Download, FileUp, HardDrive, Info, Network, Plus, Search, SearchX, Sparkles, Users, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Building2, ChevronRight, Database, Info, LayoutDashboard, Plus, Sparkles, X } from 'lucide-react'
 import { createPartner360Profile, getPartner360Profiles, registerPartner360Profile } from './services/partner360Service'
 import { getSavedProfiles, saveProfile, saveProfiles } from './services/localProfileStorage'
 import { readPartnerFile, type ImportedPartner } from './services/partnerImportService'
-import { PartnerAssistant } from './features/partner-assistant/PartnerAssistant'
-import { Partner360Workspace } from './features/partner360/Partner360Workspace'
-import { dataSourceIds, dataSources, getApplicationDataDescription, getApplicationDataLabel } from './config/dataSources'
-import { ContractBadge, StatusPill } from './components/ui/Badge'
+import { getApplicationDataDescription, getApplicationDataLabel } from './config/dataSources'
 import { ToastRegion } from './components/ui/Toast'
 import { useToasts } from './components/ui/useToasts'
 import { useEscapeKey } from './components/ui/useEscapeKey'
-import { avatarIndex, contractState, formatDate, initials } from './components/partners/partnerDisplay'
+import { formatDate } from './components/partners/partnerDisplay'
+import { navigate, routeHref, useHashRoute, type Route } from './app/router'
+import { HomePage } from './pages/HomePage'
+import { PartnersPage } from './pages/PartnersPage'
+import type { PartnerFilter } from './pages/partnerFilters'
+import { PartnerPage } from './pages/PartnerPage'
+import { AssistantPage } from './pages/AssistantPage'
+import { SourcesPage } from './pages/SourcesPage'
 import type { Partner, Partner360Profile } from './types/partner'
 import type { PartnerContact } from './types/contact'
 import './App.css'
-
-const filters = ['Alle partners', 'Netwerk Partner', 'Premium Partner', 'Exclusive Partner', 'Groei Partner', 'Logo Partner'] as const
-type PartnerFilter = (typeof filters)[number]
-
-type Partner360Event = { action: 'open-assistant' }
 
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
 }
 
-function percentage(part: number, total: number) {
-  return total ? `${Math.round((part / total) * 100)}% van totaal` : '—'
+function normalizeDate(value: string): string | undefined {
+  if (!value) return undefined
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const dayFirst = value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
+  if (dayFirst) return `${dayFirst[3]}-${dayFirst[2].padStart(2, '0')}-${dayFirst[1].padStart(2, '0')}`
+  return value
 }
 
+type Section = 'home' | 'partners' | 'assistant' | 'sources'
+
+function sectionOf(route: Route): Section | undefined {
+  switch (route.name) {
+    case 'home': return 'home'
+    case 'partners': case 'partner': return 'partners'
+    case 'assistant': return 'assistant'
+    case 'sources': return 'sources'
+    default: return undefined
+  }
+}
+
+const navItems = [
+  { section: 'home', label: 'Overzicht', icon: LayoutDashboard, route: { name: 'home' } },
+  { section: 'partners', label: 'Partners', icon: Building2, route: { name: 'partners' } },
+  { section: 'assistant', label: 'Assistent', icon: Sparkles, route: { name: 'assistant' } },
+] as const satisfies readonly { section: Section; label: string; icon: unknown; route: Route }[]
+
 function App() {
+  const route = useHashRoute()
   const [partners, setPartners] = useState<Partner360Profile[]>([])
-  const [selectedId, setSelectedId] = useState('')
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<PartnerFilter>('Alle partners')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newCategory, setNewCategory] = useState('Zakelijke dienstverlening')
   const [newRegion, setNewRegion] = useState('Drechtsteden')
@@ -50,7 +70,8 @@ function App() {
   const [storageError, setStorageError] = useState('')
   const importInput = useRef<HTMLInputElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
-  const detailRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const isFirstRoute = useRef(true)
   const { toasts, notify, dismiss } = useToasts()
 
   const visiblePartners = useMemo(() => {
@@ -62,20 +83,10 @@ function App() {
       return matchesType && text.includes(term)
     })
   }, [activeFilter, partners, query])
-  const filterCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    partners.forEach((partner) => counts.set(partner.category, (counts.get(partner.category) ?? 0) + 1))
-    return counts
-  }, [partners])
-  const selectedPartner = visiblePartners.find((partner) => partner.id === selectedId) ?? visiblePartners[0]
-  const networkCount = filterCounts.get('Netwerk Partner') ?? 0
-  const premiumCount = filterCounts.get('Premium Partner') ?? 0
-  const missingContractCount = partners.filter((partner) => !partner.contractEndDate).length
-  const expiringCount = partners.filter((partner) => {
-    const tone = contractState(partner.contractEndDate).tone
-    return tone === 'warning' || tone === 'danger'
-  }).length
-  const hasActiveFilters = query.trim() !== '' || activeFilter !== 'Alle partners'
+  const routePartner = route.name === 'partner' || route.name === 'assistant'
+    ? partners.find((partner) => partner.id === route.id)
+    : undefined
+  const section = sectionOf(route)
   const closeAddModal = useCallback(() => setIsAddOpen(false), [])
   useEscapeKey(isAddOpen, closeAddModal)
 
@@ -89,33 +100,29 @@ function App() {
       .finally(() => setIsLoading(false))
   }, [])
 
+  // Paginatitel, bovenaan beginnen en focus naar de kop bij elke nieuwe pagina.
+  const pageTitle = route.name === 'home' ? 'Overzicht'
+    : route.name === 'partners' ? 'Partners'
+    : route.name === 'partner' ? routePartner?.name ?? 'Partner'
+    : route.name === 'assistant' ? `Deal Collega${routePartner ? ` · ${routePartner.name}` : ''}`
+    : route.name === 'sources' ? 'Databronnen'
+    : 'Pagina niet gevonden'
   useEffect(() => {
-    function scrollToPartnerOverview() {
-      if (window.location.hash === '#partner-overview') {
-        document.getElementById('partner-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
-    }
-
-    scrollToPartnerOverview()
-    window.addEventListener('hashchange', scrollToPartnerOverview)
-    return () => window.removeEventListener('hashchange', scrollToPartnerOverview)
-  }, [])
-
+    document.title = `${pageTitle} · Deal Collega #40`
+  }, [pageTitle])
+  const routeKey = `${route.name}:${'id' in route ? route.id ?? '' : ''}`
   useEffect(() => {
-    function handlePartner360Event(event: Event) {
-      const detail = (event as CustomEvent<Partner360Event>).detail
-      if (detail.action === 'open-assistant') setIsAssistantOpen(true)
-    }
-
-    window.addEventListener('deal-collega:partner360', handlePartner360Event)
-    return () => window.removeEventListener('deal-collega:partner360', handlePartner360Event)
-  }, [])
+    if (isFirstRoute.current) { isFirstRoute.current = false; return }
+    window.scrollTo({ top: 0 })
+    mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+  }, [routeKey])
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        searchInput.current?.focus()
+        if (window.location.hash !== routeHref({ name: 'partners' })) navigate({ name: 'partners' })
+        window.setTimeout(() => searchInput.current?.focus(), 60)
       }
     }
     window.addEventListener('keydown', focusSearch)
@@ -141,13 +148,6 @@ function App() {
     const saved = persistProfile(profile)
     if (saved) notify(successMessage)
     return saved
-  }
-
-  function selectPartner(id: string) {
-    setSelectedId(id)
-    if (window.matchMedia('(max-width: 900px)').matches) {
-      window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-    }
   }
 
   function clearFilters() {
@@ -194,7 +194,6 @@ function App() {
     })
     if (!persistProfile(profile)) return
     setPartners((current) => [profile, ...current])
-    setSelectedId(profile.id)
     setActiveFilter('Alle partners')
     setQuery('')
     setNewName('')
@@ -209,6 +208,7 @@ function App() {
     setNewAnnualValue('')
     setIsAddOpen(false)
     notify(`${name} is toegevoegd en lokaal opgeslagen`)
+    navigate({ name: 'partner', id: profile.id })
   }
 
   function createImportedProfile(item: ImportedPartner, today: string): Partner360Profile {
@@ -254,11 +254,11 @@ function App() {
       saveProfiles([...getSavedProfiles(), ...additions])
       additions.forEach(registerPartner360Profile)
       setPartners((current) => [...additions, ...current])
-      setSelectedId(additions[0].id)
       setActiveFilter('Alle partners')
       setQuery('')
       notify(`${additions.length} ${additions.length === 1 ? 'partner' : 'partners'} geïmporteerd${skipped ? ` · ${skipped} bestaande ${skipped === 1 ? 'naam' : 'namen'} overgeslagen` : ''}`)
       setStorageError('')
+      navigate({ name: 'partners' })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Het bestand kon niet worden geïmporteerd.'
       setStorageError(message)
@@ -266,130 +266,63 @@ function App() {
     }
   }
 
-  function normalizeDate(value: string): string | undefined {
-    if (!value) return undefined
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-    const dayFirst = value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
-    if (dayFirst) return `${dayFirst[3]}-${dayFirst[2].padStart(2, '0')}-${dayFirst[1].padStart(2, '0')}`
-    return value
+  const breadcrumb: { label: string; href?: string }[] = route.name === 'partner'
+    ? [{ label: 'Partners', href: routeHref({ name: 'partners' }) }, { label: routePartner?.name ?? 'Partner' }]
+    : route.name === 'assistant' && routePartner
+      ? [{ label: 'Deal Collega', href: routeHref({ name: 'assistant' }) }, { label: routePartner.name }]
+      : [{ label: pageTitle }]
+  const assistantHref = routeHref({ name: 'assistant', id: route.name === 'partner' ? routePartner?.id : undefined })
+
+  function renderPage() {
+    switch (route.name) {
+      case 'home':
+        return <HomePage partners={partners} isLoading={isLoading} onAddPartner={() => setIsAddOpen(true)} />
+      case 'partners':
+        return <PartnersPage partners={partners} visiblePartners={visiblePartners} isLoading={isLoading} loadError={loadError}
+          query={query} onQueryChange={setQuery} activeFilter={activeFilter} onFilterChange={setActiveFilter} onClearFilters={clearFilters}
+          searchRef={searchInput} onAddPartner={() => setIsAddOpen(true)} onImport={() => importInput.current?.click()} onExport={exportPartners} />
+      case 'partner':
+        return <PartnerPage partner={routePartner} isLoading={isLoading} onChange={updateProfile} />
+      case 'assistant':
+        return <AssistantPage partners={partners} partnerId={route.id} isLoading={isLoading} />
+      case 'sources':
+        return <SourcesPage />
+      case 'not-found':
+        return <div className="detail-empty detail-empty-page"><span className="empty-icon"><Info size={22} aria-hidden /></span><h1 tabIndex={-1}>Pagina niet gevonden</h1><span>Deze link bestaat niet (meer).</span><a className="button button-secondary" href={routeHref({ name: 'home' })}>Naar het overzicht</a></div>
+    }
   }
 
-  const metrics = [
-    { label: 'Totaal partners', value: partners.length, note: 'in overzicht', icon: Building2, tone: 'brand' },
-    { label: 'Netwerk Partners', value: networkCount, note: percentage(networkCount, partners.length), icon: Network, tone: 'teal' },
-    { label: 'Premium Partners', value: premiumCount, note: percentage(premiumCount, partners.length), icon: Crown, tone: 'info' },
-    { label: 'Contract loopt af', value: expiringCount, note: 'verlopen of binnen 90 dagen', icon: CalendarClock, tone: expiringCount ? 'warning' : 'neutral' },
-    { label: 'Zonder contracteinddatum', value: missingContractCount, note: missingContractCount ? 'aanvullen aanbevolen' : 'alles ingevuld', icon: CalendarX2, tone: missingContractCount ? 'danger' : 'neutral' },
-  ] as const
-
   return <div className="app-shell">
-    <a className="skip-link" href="#partner-overview">Direct naar partneroverzicht</a>
+    <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus() }}>Direct naar inhoud</a>
     <aside className="side-rail" aria-label="Hoofdnavigatie">
-      <a className="brand-mark" href="#partners" aria-label="Deal Collega 40"><span>DC</span><small>40</small></a>
+      <a className="brand-mark" href={routeHref({ name: 'home' })} aria-label="Deal Collega 40, naar overzicht"><span>DC</span><small>40</small></a>
       <nav className="rail-nav">
-        <a className="rail-button is-current" href="#partner-overview" aria-current="page"><Building2 size={20} aria-hidden /><span>Partners</span></a>
-        <button className="rail-button" type="button" onClick={() => document.getElementById('partner-contacts')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Users size={20} aria-hidden /><span>Relaties</span></button>
-        <button className="rail-button" type="button" onClick={() => document.getElementById('partner-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><BarChart3 size={20} aria-hidden /><span>Inzichten</span></button>
+        {navItems.map((item) => { const Icon = item.icon; const current = section === item.section; return <a key={item.section} className={current ? 'rail-button is-current' : 'rail-button'} href={routeHref(item.route)} aria-current={current ? 'page' : undefined}><Icon size={20} aria-hidden /><span>{item.label}</span></a> })}
       </nav>
       <div className="rail-spacer" />
-      <a className="rail-button" href="#data-sources"><CircleHelp size={20} aria-hidden /><span>Bronnen</span></a>
+      <a className={section === 'sources' ? 'rail-button is-current rail-button-sources' : 'rail-button rail-button-sources'} href={routeHref({ name: 'sources' })} aria-current={section === 'sources' ? 'page' : undefined}><Database size={20} aria-hidden /><span>Bronnen</span></a>
       <div className="user-mark" title="Maurice van Alten" aria-label="Ingelogd als Maurice van Alten">MV</div>
     </aside>
-    <main className="workspace" id="partners">
+    <main className="workspace" id="main-content" ref={mainRef} tabIndex={-1}>
       <header className="topbar">
-        <div className="breadcrumb"><span>Deal Collega #40</span><ChevronRight size={14} aria-hidden /><strong>Partners</strong></div>
+        <nav className="breadcrumb" aria-label="Kruimelpad">
+          <a href={routeHref({ name: 'home' })}>Deal Collega #40</a>
+          {breadcrumb.map((crumb) => <span className="breadcrumb-item" key={crumb.label}><ChevronRight size={14} aria-hidden />{crumb.href ? <a href={crumb.href}>{crumb.label}</a> : <strong aria-current="page" title={crumb.label}>{crumb.label}</strong>}</span>)}
+        </nav>
         <div className="topbar-actions">
           <span className="environment-tag" title={getApplicationDataDescription()}><i aria-hidden /> {getApplicationDataLabel()}</span>
-          <button className="topbar-assistant" type="button" onClick={() => setIsAssistantOpen(true)} disabled={!selectedPartner}><Sparkles size={16} aria-hidden /><span>Deal Collega</span></button>
+          {section !== 'assistant' && <a className="topbar-assistant" href={assistantHref}><Sparkles size={16} aria-hidden /><span>Deal Collega</span></a>}
           <span className="topbar-avatar" title="Maurice van Alten" aria-hidden>MV</span>
         </div>
       </header>
-      <div className="page-content">
-        <section className="page-heading">
-          <div>
-            <p className="eyebrow">Partnerrelaties <span aria-hidden>•</span> Drechtsteden</p>
-            <h1>Partneroverzicht</h1>
-            <p className="heading-copy">Een helder beeld van de samenwerkingen die vooruitgaan.</p>
-          </div>
-          <div className="heading-actions">
-            <button className="button button-secondary" type="button" onClick={exportPartners} disabled={!visiblePartners.length}><Download size={16} aria-hidden /><span>Exporteren</span></button>
-            <button className="button button-secondary" type="button" onClick={() => importInput.current?.click()}><FileUp size={16} aria-hidden /><span>Importeren</span></button>
-            <button className="button button-primary" type="button" onClick={() => setIsAddOpen(true)}><Plus size={17} aria-hidden /><span>Partner toevoegen</span></button>
-            <input ref={importInput} className="visually-hidden" type="file" accept=".csv,.xlsx" onChange={importPartners} aria-label="Partnerbestand importeren" tabIndex={-1} />
-          </div>
-        </section>
-
+      <div className={route.name === 'assistant' ? 'page-content page-content-assistant' : 'page-content'}>
         {storageError && <div className="banner banner-danger" role="alert"><AlertTriangle size={18} aria-hidden /><span>{storageError}</span><button className="banner-close" type="button" aria-label="Melding sluiten" onClick={() => setStorageError('')}><X size={15} /></button></div>}
-
-        <section className="metrics" id="partner-insights" aria-label="Kerncijfers">
-          {metrics.map((metric) => { const Icon = metric.icon; return <article className={`metric metric-${metric.tone}`} key={metric.label}>
-            <div className="metric-top"><p>{metric.label}</p><span className="metric-icon"><Icon size={17} aria-hidden /></span></div>
-            <strong className="tabular">{isLoading ? <span className="skeleton skeleton-number" aria-label="Laden" /> : metric.value}</strong>
-            <span className="metric-note">{metric.note}</span>
-          </article> })}
-        </section>
-
-        <div className="info-row">
-          <div className="banner banner-info"><HardDrive size={17} aria-hidden /><span><strong>Lokaal opgeslagen.</strong> Je wijzigingen en bestanden blijven in deze browser en worden niet gedeeld. Bij het wissen van browsergegevens verdwijnen ze.</span></div>
-          <details className="import-help">
-            <summary><Info size={15} aria-hidden />Hoe werkt importeren?</summary>
-            <p>Importeer CSV of Excel (.xlsx, eerste tabblad). De kolom <strong>Partner</strong> is verplicht; Sector, Regio, Status, Contactpersoon, E-mail, Telefoon, Eigenaar, Jaarwaarde, Contract einddatum en Samenvatting zijn optioneel. Bestaande partnernamen worden overgeslagen en nooit overschreven.</p>
-          </details>
-        </div>
-
-        <section className="directory-section" id="partner-overview" aria-labelledby="directory-title">
-          <div className="directory-toolbar">
-            <div className="toolbar-title"><h2 id="directory-title">Partner 360</h2><span className="record-count tabular" aria-live="polite">{visiblePartners.length} van {partners.length}</span></div>
-            <div className="toolbar-controls">
-              <label className="search-box"><Search size={16} aria-hidden /><input ref={searchInput} type="search" placeholder="Zoek op partner, contact of eigenaar" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Zoek partner, contact of eigenaar" /><kbd aria-hidden>Ctrl K</kbd></label>
-              {hasActiveFilters && <button className="button button-ghost" type="button" onClick={clearFilters}><X size={15} aria-hidden />Wissen</button>}
-            </div>
-          </div>
-          <div className="filter-tabs" role="group" aria-label="Filter partners op type">
-            {filters.map((filter) => {
-              const count = filter === 'Alle partners' ? partners.length : filterCounts.get(filter) ?? 0
-              return <button className={activeFilter === filter ? 'filter-tab is-active' : 'filter-tab'} type="button" aria-pressed={activeFilter === filter} key={filter} onClick={() => setActiveFilter(filter)}>{filter}<span className="tab-count tabular">{count}</span></button>
-            })}
-          </div>
-          <div className="directory-grid">
-            <div className="partner-list" aria-label="Partners" aria-busy={isLoading}>
-              {isLoading ? Array.from({ length: 6 }, (_, index) => <div className="partner-row partner-row-skeleton" key={index} aria-hidden><span className="skeleton skeleton-avatar" /><span className="partner-row-copy"><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line short" /></span></div>)
-                : loadError ? <div className="empty-state"><span className="empty-icon empty-icon-danger"><AlertTriangle size={22} aria-hidden /></span><strong>Partners niet beschikbaar</strong><span>De partnergegevens konden niet worden geladen. Ververs de pagina of controleer de lokale opslag.</span></div>
-                : visiblePartners.length ? visiblePartners.map((partner) => <button className={selectedPartner?.id === partner.id ? 'partner-row is-selected' : 'partner-row'} type="button" key={partner.id} onClick={() => selectPartner(partner.id)} aria-pressed={selectedPartner?.id === partner.id}>
-                    <span className={`partner-avatar avatar-${avatarIndex(partner.name)}`} aria-hidden>{initials(partner.name)}</span>
-                    <span className="partner-row-copy">
-                      <strong title={partner.name}>{partner.name}</strong>
-                      <small>{partner.category}<i aria-hidden>·</i>{partner.contractEndDate ? `t/m ${formatDate(partner.contractEndDate)}` : 'Geen einddatum'}</small>
-                    </span>
-                    <span className="partner-row-badges"><StatusPill status={partner.status} /><ContractBadge contractEndDate={partner.contractEndDate} /></span>
-                    <ChevronRight className="row-chevron" size={16} aria-hidden />
-                  </button>)
-                : <div className="empty-state"><span className="empty-icon"><SearchX size={22} aria-hidden /></span><strong>Geen partners gevonden</strong><span>{query.trim() ? <>Niets gevonden voor “{query.trim()}”{activeFilter !== 'Alle partners' && <> binnen {activeFilter}</>}.</> : <>Er zijn nog geen partners van het type {activeFilter}.</>}</span>{hasActiveFilters && <button className="button button-secondary" type="button" onClick={clearFilters}>Zoekopdracht en filters wissen</button>}</div>}
-              {!loadError && !isLoading && <button className="add-inline" type="button" onClick={() => setIsAddOpen(true)}><span aria-hidden><Plus size={15} /></span>Partner toevoegen</button>}
-            </div>
-            <div className="detail-pane" ref={detailRef}>
-              {selectedPartner ? <Partner360Workspace
-                key={selectedPartner.id}
-                profile={selectedPartner}
-                onChange={updateProfile}
-                onOpenAssistant={() => window.dispatchEvent(new CustomEvent<Partner360Event>('deal-collega:partner360', { detail: { action: 'open-assistant' } }))}
-              /> : <div className="detail-empty"><span className="empty-icon"><Building2 size={22} aria-hidden /></span><strong>Geen partner geselecteerd</strong><span>{isLoading ? 'Partners worden geladen…' : 'Kies links een partner om het Partner 360-profiel te bekijken.'}</span></div>}
-            </div>
-          </div>
-        </section>
-
-        <section className="source-panel" id="data-sources" aria-labelledby="sources-title">
-          <div className="source-panel-heading"><span className="metric-icon"><Database size={17} aria-hidden /></span><div><h2 id="sources-title">Databronnen</h2><p>Alle bronnen draaien op demodata. Echte koppelingen volgen later; vertrouwelijke gegevens blijven binnen de Microsoft 365-omgeving van Deal.</p></div></div>
-          <ul className="source-list">
-            {dataSourceIds.map((id) => { const source = dataSources[id]; const live = source.mode === 'live'; return <li key={id} className={live ? 'is-missing' : ''}><span className="source-dot" aria-hidden /><strong>{source.label}</strong><span>{live ? 'Live geselecteerd · adapter ontbreekt' : id === 'dealCollegaAi' ? 'Mock · later Copilot' : 'Demo · nog niet gekoppeld'}</span></li> })}
-          </ul>
-        </section>
-
-        <footer className="page-footer"><span><i aria-hidden />Bronlijst: demo · jouw invoer: lokaal opgeslagen</span><span>Deal Collega #40 <b aria-hidden>·</b> Partnerrelaties</span></footer>
+        {renderPage()}
+        {route.name !== 'assistant' && <footer className="page-footer"><span><i aria-hidden />Bronlijst: demo · jouw invoer: lokaal opgeslagen</span><span>Deal Collega #40 <b aria-hidden>·</b> Partnerrelaties</span></footer>}
       </div>
     </main>
-    {selectedPartner && <PartnerAssistant key={selectedPartner.id} partner={selectedPartner} isOpen={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />}
-    {!isAssistantOpen && selectedPartner && <button className="assistant-fab" type="button" onClick={() => setIsAssistantOpen(true)} aria-label={`Sparren met Deal Collega over ${selectedPartner.name}`}><Sparkles size={20} aria-hidden /><span>Sparren</span><ArrowUpRight size={15} aria-hidden /></button>}
+    <input ref={importInput} className="visually-hidden" type="file" accept=".csv,.xlsx" onChange={importPartners} aria-label="Partnerbestand importeren" tabIndex={-1} />
+    {route.name === 'partner' && routePartner && <a className="assistant-fab" href={routeHref({ name: 'assistant', id: routePartner.id })} aria-label={`Sparren met Deal Collega over ${routePartner.name}`}><Sparkles size={20} aria-hidden /><span>Sparren</span><ArrowUpRight size={15} aria-hidden /></a>}
     {isAddOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsAddOpen(false) }}>
       <form className="partner-modal partner-entry-modal" onSubmit={addPartner} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div className="modal-heading"><div><span className="modal-icon"><Building2 size={19} aria-hidden /></span><div><h2 id="modal-title">Partner toevoegen</h2><p>Deze gegevens worden alleen lokaal in je browser bewaard.</p></div></div><button className="icon-button" type="button" aria-label="Sluiten" onClick={() => setIsAddOpen(false)}><X size={18} /></button></div>
