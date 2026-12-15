@@ -13,6 +13,7 @@
 .brand-mark small { position: absolute; right: -6px; bottom: -6px; padding: 2px 5px; border: 2px solid var(--rail-bg); border-radius: var(--radius-xs); background: var(--deal-secondary); color: #12111b; font-size: 10px; font-weight: 800; }
 .rail-nav { display: flex; flex-direction: column; gap: var(--space-1); }
 .rail-button { position: relative; width: 60px; min-height: 54px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px; padding: var(--space-1); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-on-primary-muted); font-size: 10.5px; font-weight: var(--weight-medium); cursor: pointer; text-decoration: none; transition: background var(--duration-fast) ease, color var(--duration-fast) ease; }
+.rail-button span { max-width: 100%; text-align: center; white-space: nowrap; letter-spacing: -0.01em; }
 .rail-button:hover, .rail-button.is-current { background: var(--color-on-primary-soft); color: var(--color-on-primary); }
 .rail-button.is-current::before { position: absolute; left: -8px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--deal-secondary); content: ''; }
 .rail-button:focus-visible, .brand-mark:focus-visible { outline-color: var(--deal-secondary); }
