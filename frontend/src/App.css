@@ -442,3 +442,18 @@ a.partner-row { text-decoration: none; }
   .assistant-composer { margin: 0 var(--space-3) var(--space-2); }
   .assistant-feed { padding: var(--space-3); }
 }
+
+/* Notities en koppelingen */
+.note-form { display: grid; gap: var(--space-2); }
+.note-form .button { justify-self: end; }
+.note-form textarea { width: 100%; min-height: 84px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; resize: vertical; }
+.note-form textarea:focus-visible { border-color: var(--deal-primary-border); outline: 2px solid var(--deal-primary-border); outline-offset: 1px; }
+.notes-empty { margin: 0; color: var(--color-subtle); font-size: var(--text-sm); }
+.note-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.note-list li { padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface-tint); }
+.note-list p { margin: 0; font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-meta { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-1); color: var(--color-subtle); font-size: var(--text-xs); }
+.note-meta .icon-button { width: 30px; height: 30px; }
+.integration-status .source-list li { border-style: solid; border-color: var(--status-warning-border, var(--color-line-strong)); }
+.integration-status .source-dot { background: var(--status-warning, var(--color-subtle)); }
+.integration-footnote { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-subtle); font-size: var(--text-xs); }
