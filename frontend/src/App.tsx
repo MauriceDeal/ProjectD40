@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { AlertTriangle, ArrowUpRight, Building2, ChevronRight, Database, Info, LayoutDashboard, Plus, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Building2, ChevronRight, Database, FolderOpen, Info, LayoutDashboard, NotebookPen, Plus, Sparkles, Waypoints, X } from 'lucide-react'
 import { createPartner360Profile, getPartner360Profiles, registerPartner360Profile } from './services/partner360Service'
 import { getSavedProfiles, saveProfile, saveProfiles } from './services/localProfileStorage'
 import { readPartnerFile, type ImportedPartner } from './services/partnerImportService'
@@ -8,13 +8,15 @@ import { ToastRegion } from './components/ui/Toast'
 import { useToasts } from './components/ui/useToasts'
 import { useEscapeKey } from './components/ui/useEscapeKey'
 import { formatDate } from './components/partners/partnerDisplay'
-import { navigate, routeHref, useHashRoute, type Route } from './app/router'
+import { integrationLabels, navigate, routeHref, useHashRoute, type Route } from './app/router'
 import { HomePage } from './pages/HomePage'
 import { PartnersPage } from './pages/PartnersPage'
 import type { PartnerFilter } from './pages/partnerFilters'
 import { PartnerPage } from './pages/PartnerPage'
 import { AssistantPage } from './pages/AssistantPage'
 import { SourcesPage } from './pages/SourcesPage'
+import { NotesPage } from './pages/NotesPage'
+import { IntegrationPage } from './pages/IntegrationPage'
 import type { Partner, Partner360Profile } from './types/partner'
 import type { PartnerContact } from './types/contact'
 import './App.css'
@@ -31,7 +33,7 @@ function normalizeDate(value: string): string | undefined {
   return value
 }
 
-type Section = 'home' | 'partners' | 'assistant' | 'sources'
+type Section = 'home' | 'partners' | 'assistant' | 'notes' | 'tribe-crm' | 'sharepoint' | 'sources'
 
 function sectionOf(route: Route): Section | undefined {
   switch (route.name) {
@@ -39,6 +41,8 @@ function sectionOf(route: Route): Section | undefined {
     case 'partners': case 'partner': return 'partners'
     case 'assistant': return 'assistant'
     case 'sources': return 'sources'
+    case 'notes': return 'notes'
+    case 'integration': return route.system
     default: return undefined
   }
 }
@@ -47,6 +51,9 @@ const navItems = [
   { section: 'home', label: 'Overzicht', icon: LayoutDashboard, route: { name: 'home' } },
   { section: 'partners', label: 'Partners', icon: Building2, route: { name: 'partners' } },
   { section: 'assistant', label: 'Assistent', icon: Sparkles, route: { name: 'assistant' } },
+  { section: 'notes', label: 'Notities', icon: NotebookPen, route: { name: 'notes' } },
+  { section: 'tribe-crm', label: 'TRIBE CRM', icon: Waypoints, route: { name: 'integration', system: 'tribe-crm' } },
+  { section: 'sharepoint', label: 'SharePoint', icon: FolderOpen, route: { name: 'integration', system: 'sharepoint' } },
 ] as const satisfies readonly { section: Section; label: string; icon: unknown; route: Route }[]
 
 function App() {
@@ -106,11 +113,13 @@ function App() {
     : route.name === 'partner' ? routePartner?.name ?? 'Partner'
     : route.name === 'assistant' ? 'Deal Collega'
     : route.name === 'sources' ? 'Databronnen'
+    : route.name === 'notes' ? 'Notities'
+    : route.name === 'integration' ? integrationLabels[route.system]
     : 'Pagina niet gevonden'
   useEffect(() => {
     document.title = `${pageTitle} · Deal Collega #40`
   }, [pageTitle])
-  const routeKey = `${route.name}:${'id' in route ? route.id ?? '' : ''}`
+  const routeKey = `${route.name}:${'id' in route ? route.id ?? '' : 'system' in route ? route.system : ''}`
   useEffect(() => {
     if (isFirstRoute.current) { isFirstRoute.current = false; return }
     window.scrollTo({ top: 0 })
@@ -285,6 +294,10 @@ function App() {
         return <AssistantPage partners={partners} isLoading={isLoading} question={route.question ?? (routePartner ? `Wat weten we over ${routePartner.name}?` : undefined)} />
       case 'sources':
         return <SourcesPage />
+      case 'notes':
+        return <NotesPage />
+      case 'integration':
+        return <IntegrationPage system={route.system} />
       case 'not-found':
         return <div className="detail-empty detail-empty-page"><span className="empty-icon"><Info size={22} aria-hidden /></span><h1 tabIndex={-1}>Pagina niet gevonden</h1><span>Deze link bestaat niet (meer).</span><a className="button button-secondary" href={routeHref({ name: 'home' })}>Naar het overzicht</a></div>
     }

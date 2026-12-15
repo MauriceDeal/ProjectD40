@@ -4,12 +4,21 @@ import { useEffect, useState } from 'react'
  * Eenvoudige hash-router. Hash-links (#/partners/123) werken ook op statische hosting
  * zoals GitHub Pages, waar verversen op een diepe link anders een 404 geeft.
  */
+export type IntegrationSystem = 'tribe-crm' | 'sharepoint'
+
+export const integrationLabels: Record<IntegrationSystem, string> = {
+  'tribe-crm': 'TRIBE CRM',
+  sharepoint: 'SharePoint',
+}
+
 export type Route =
   | { name: 'home' }
   | { name: 'partners' }
   | { name: 'partner'; id: string }
   | { name: 'assistant'; id?: string; question?: string }
   | { name: 'sources' }
+  | { name: 'notes' }
+  | { name: 'integration'; system: IntegrationSystem }
   | { name: 'not-found' }
 
 export function parseRoute(hash: string): Route {
@@ -28,6 +37,8 @@ export function parseRoute(hash: string): Route {
     return { name: 'assistant', id: second, question }
   }
   if (first === 'bronnen' && !second) return { name: 'sources' }
+  if (first === 'notities' && !second) return { name: 'notes' }
+  if (first === 'koppelingen' && (second === 'tribe-crm' || second === 'sharepoint')) return { name: 'integration', system: second }
   return { name: 'not-found' }
 }
 
@@ -38,6 +49,8 @@ export function routeHref(route: Route): string {
     case 'partner': return `#/partners/${encodeURIComponent(route.id)}`
     case 'assistant': return route.question ? `#/assistent?vraag=${encodeURIComponent(route.question)}` : '#/assistent'
     case 'sources': return '#/bronnen'
+    case 'notes': return '#/notities'
+    case 'integration': return `#/koppelingen/${route.system}`
     case 'not-found': return '#/'
   }
 }
