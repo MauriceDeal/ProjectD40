@@ -6,7 +6,8 @@ import type { AssistantReply, WebSource } from './mockAssistantService'
  * contractwaarden en documenten blijven lokaal en worden hier nooit meegestuurd.
  */
 export interface ResearchRequest {
-  partnerName: string
+  /** Optioneel: alleen als de vraag over één partner gaat. */
+  partnerName?: string
   region?: string
   question: string
   /** Entra-token van de ingelogde medewerker; nodig voor Copilot (wordt ingevuld zodra Entra-login er is). */
@@ -43,7 +44,7 @@ export async function researchPartnerOnline(request: ResearchRequest, signal?: A
         ...(request.accessToken ? { Authorization: `Bearer ${request.accessToken}` } : {}),
       },
       body: JSON.stringify({
-        partnerName: request.partnerName,
+        partnerName: request.partnerName || undefined,
         region: request.region && !/^(onbekend|niet .*)$/i.test(request.region) ? request.region : undefined,
         question: request.question,
       }),

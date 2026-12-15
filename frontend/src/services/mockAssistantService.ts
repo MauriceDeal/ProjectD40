@@ -15,6 +15,8 @@ export interface AssistantReply {
   origin?: 'profile' | 'web' | 'web-unavailable'
   /** Label bij online antwoorden, bijv. 'Openbare bronnen (web)'. */
   originLabel?: string
+  /** Partner waar het antwoord over gaat (link naar profiel). */
+  aboutPartner?: { id: string; name: string }
   /** Klikbare bronnen bij online antwoorden. */
   webSources?: WebSource[]
 }

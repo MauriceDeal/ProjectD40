@@ -7,11 +7,11 @@
 | `GET /api/health` | Status |
 | `GET /api/partners` | Demodata |
 | `GET /api/research/status` | Welke online onderzoeksbron actief is |
-| `POST /api/research` | Online partneronderzoek: `{ "partnerName", "region"?, "question" }` → antwoord + bronnen |
+| `POST /api/research` | Vragen aan Deal Collega buiten het lokale dossier: `{ "question", "partnerName"?, "region"? }` → antwoord + bronnen |
 
 ## Online partneronderzoek (`/api/research`)
 
-De assistent stuurt webvragen (“wie is…”, nieuws, website, of de schakelaar **Zoek ook online**) naar dit
+Deal Collega is één chatbot voor alle vragen over of rond Deal. Vragen over het partnerbestand of het dossier van een genoemde partner beantwoordt de frontend uit Partner 360; al het andere (web, en met Copilot ook SharePoint, Outlook en Teams) gaat naar dit
 endpoint. De bron is vervangbaar via `Research:Provider` in `appsettings.json`:
 
 | Provider | Wat | Status |

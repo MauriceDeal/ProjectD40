@@ -8,7 +8,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'partners' }
   | { name: 'partner'; id: string }
-  | { name: 'assistant'; id?: string }
+  | { name: 'assistant'; id?: string; question?: string }
   | { name: 'sources' }
   | { name: 'not-found' }
 
@@ -18,11 +18,15 @@ export function parseRoute(hash: string): Route {
   if (hash === '#data-sources') return { name: 'sources' }
   if (hash === '' || hash === '#' || hash === '#/' || hash === '#partners') return { name: 'home' }
 
-  const segments = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(safeDecode)
+  const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
+  const segments = path.split('/').filter(Boolean).map(safeDecode)
   const [first, second, ...rest] = segments
   if (rest.length) return { name: 'not-found' }
   if (first === 'partners') return second ? { name: 'partner', id: second } : { name: 'partners' }
-  if (first === 'assistent') return second ? { name: 'assistant', id: second } : { name: 'assistant' }
+  if (first === 'assistent') {
+    const question = new URLSearchParams(query).get('vraag')?.slice(0, 500) || undefined
+    return { name: 'assistant', id: second, question }
+  }
   if (first === 'bronnen' && !second) return { name: 'sources' }
   return { name: 'not-found' }
 }
@@ -32,7 +36,7 @@ export function routeHref(route: Route): string {
     case 'home': return '#/'
     case 'partners': return '#/partners'
     case 'partner': return `#/partners/${encodeURIComponent(route.id)}`
-    case 'assistant': return route.id ? `#/assistent/${encodeURIComponent(route.id)}` : '#/assistent'
+    case 'assistant': return route.question ? `#/assistent?vraag=${encodeURIComponent(route.question)}` : '#/assistent'
     case 'sources': return '#/bronnen'
     case 'not-found': return '#/'
   }

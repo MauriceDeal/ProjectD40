@@ -16,7 +16,7 @@ export function PartnerPage({ partner, isLoading, onChange }: PartnerPageProps) 
       key={partner.id}
       profile={partner}
       onChange={onChange}
-      onOpenAssistant={() => navigate({ name: 'assistant', id: partner.id })}
+      onOpenAssistant={() => navigate({ name: 'assistant', question: `Wat weten we over ${partner.name}?` })}
     /> : <div className="detail-empty detail-empty-page">
       <span className="empty-icon"><Building2 size={22} aria-hidden /></span>
       <strong>{isLoading ? 'Partner wordt geladen…' : 'Partner niet gevonden'}</strong>

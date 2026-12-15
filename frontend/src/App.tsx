@@ -104,7 +104,7 @@ function App() {
   const pageTitle = route.name === 'home' ? 'Overzicht'
     : route.name === 'partners' ? 'Partners'
     : route.name === 'partner' ? routePartner?.name ?? 'Partner'
-    : route.name === 'assistant' ? `Deal Collega${routePartner ? ` · ${routePartner.name}` : ''}`
+    : route.name === 'assistant' ? 'Deal Collega'
     : route.name === 'sources' ? 'Databronnen'
     : 'Pagina niet gevonden'
   useEffect(() => {
@@ -268,10 +268,8 @@ function App() {
 
   const breadcrumb: { label: string; href?: string }[] = route.name === 'partner'
     ? [{ label: 'Partners', href: routeHref({ name: 'partners' }) }, { label: routePartner?.name ?? 'Partner' }]
-    : route.name === 'assistant' && routePartner
-      ? [{ label: 'Deal Collega', href: routeHref({ name: 'assistant' }) }, { label: routePartner.name }]
-      : [{ label: pageTitle }]
-  const assistantHref = routeHref({ name: 'assistant', id: route.name === 'partner' ? routePartner?.id : undefined })
+    : [{ label: pageTitle }]
+  const assistantHref = routeHref({ name: 'assistant', question: route.name === 'partner' && routePartner ? `Wat weten we over ${routePartner.name}?` : undefined })
 
   function renderPage() {
     switch (route.name) {
@@ -284,7 +282,7 @@ function App() {
       case 'partner':
         return <PartnerPage partner={routePartner} isLoading={isLoading} onChange={updateProfile} />
       case 'assistant':
-        return <AssistantPage partners={partners} partnerId={route.id} isLoading={isLoading} />
+        return <AssistantPage partners={partners} isLoading={isLoading} question={route.question ?? (routePartner ? `Wat weten we over ${routePartner.name}?` : undefined)} />
       case 'sources':
         return <SourcesPage />
       case 'not-found':
@@ -322,7 +320,7 @@ function App() {
       </div>
     </main>
     <input ref={importInput} className="visually-hidden" type="file" accept=".csv,.xlsx" onChange={importPartners} aria-label="Partnerbestand importeren" tabIndex={-1} />
-    {route.name === 'partner' && routePartner && <a className="assistant-fab" href={routeHref({ name: 'assistant', id: routePartner.id })} aria-label={`Sparren met Deal Collega over ${routePartner.name}`}><Sparkles size={20} aria-hidden /><span>Sparren</span><ArrowUpRight size={15} aria-hidden /></a>}
+    {route.name === 'partner' && routePartner && <a className="assistant-fab" href={assistantHref} aria-label={`Vraag Deal Collega over ${routePartner.name}`}><Sparkles size={20} aria-hidden /><span>Vraag Deal Collega</span><ArrowUpRight size={15} aria-hidden /></a>}
     {isAddOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsAddOpen(false) }}>
       <form className="partner-modal partner-entry-modal" onSubmit={addPartner} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div className="modal-heading"><div><span className="modal-icon"><Building2 size={19} aria-hidden /></span><div><h2 id="modal-title">Partner toevoegen</h2><p>Deze gegevens worden alleen lokaal in je browser bewaard.</p></div></div><button className="icon-button" type="button" aria-label="Sluiten" onClick={() => setIsAddOpen(false)}><X size={18} /></button></div>
